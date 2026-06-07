@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>¡Aprende a Contar Dinero!</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;900&display=swap');
+
+        :root {
+            --primary: #FF9800;
+            --secondary: #03A9F4;
+            --success: #4CAF50;
+            --danger: #F44336;
+            --bg: #E1F5FE;
+            --board-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        header {
+            background-color: var(--primary);
+            color: white;
+            text-align: center;
+            padding: 12px 20px;
+            font-family: 'Fredoka One', cursive;
+            font-size: 24px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .streak-badge {
+            background-color: #FFF;
+            color: #E65100;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 18px;
+            font-family: 'Fredoka One', cursive;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        #btn-fullscreen {
+            background: rgba(255,255,255,0.2);
+            border: 2px solid white;
+            color: white;
+            border-radius: 8px;
+            padding: 8px 15px;
+            cursor: pointer;
+            font-family: 'Nunito', sans-serif;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+
+        #btn-fullscreen:hover { background: rgba(255,255,255,0.4); }
+
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            padding: 20px;
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .board-section {
+            flex: 1;
+            background: var(--board-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+            border: 4px dashed #B3E5FC;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-content: center;
+            gap: 20px;
+            padding: 30px;
+            min-height: 280px;
+        }
+
+        .control-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        /* DISEÑO DE MONEDAS Y BILLETES EN CSS */
+        .money-item {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Fredoka One', cursive;
+            font-weight: bold;
+            box-shadow: 3px 5px 10px rgba(0,0,0,0.25);
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .coin { border-radius: 50%; border: 3px solid rgba(255,255,255,0.3); }
+        .coin-copper { background: linear-gradient(135deg, #c77b44, #8b4513); color: white; }
+        .coin-gold { background: linear-gradient(135deg, #fcd116, #b8860b); color: #444; }
+        .coin-1eu { background: radial-gradient(circle, #f0f8ff 45%, #d4af37 48%); border: 3px solid #b8860b; color: #333; }
+        .coin-2eu { background: radial-gradient(circle, #d4af37 45%, #f0f8ff 48%); border: 3px solid #aaa; color: #333; }
+
+        .coin-s { width: 65px; height: 65px; font-size: 20px; }
+        .coin-m { width: 80px; height: 80px; font-size: 26px; }
+        .coin-l { width: 95px; height: 95px; font-size: 32px; }
+
+        .bill {
+            width: 155px; height: 85px;
+            border-radius: 6px;
+            font-size: 32px;
+            position: relative;
+        }
+        .bill::before { content: '€'; position: absolute; opacity: 0.15; font-size: 65px; right: 15px; top: -5px; }
+        .bill-5 { background: linear-gradient(135deg, #a0b6a5, #6c8873); color: white; }
+        .bill-10 { background: linear-gradient(135deg, #d88985, #b0433d); color: white; }
+        .bill-20 { background: linear-gradient(135deg, #8ba8c4, #3b6894); color: white; }
+        .bill-50 { background: linear-gradient(135deg, #e4ad71, #b57024); color: white; }
+
+        #message {
+            font-size: 24px;
+            font-family: 'Fredoka One', cursive;
+            text-align: center;
+            min-height: 35px;
+            width: 100%;
+        }
+        .win { color: var(--success); animation: pop 0.4s ease; }
+        .lose { color: var(--danger); animation: shake 0.4s ease; }
+
+        .display-area {
+            font-size: 36px;
+            font-family: 'Fredoka One', cursive;
+            color: var(--secondary);
+            background: white;
+            padding: 12px;
+            border-radius: 20px;
+            border: 4px solid var(--secondary);
+            width: 100%;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        .keyboard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+        .key {
+            background-color: white; border: 3px solid #ccc; border-radius: 12px;
+            font-size: 26px; font-family: 'Fredoka One', cursive; color: #333;
+            padding: 14px 0; cursor: pointer; box-shadow: 0 5px 0 #ccc; transition: all 0.1s;
+        }
+        .key:active { transform: translateY(5px); box-shadow: 0 0 0 #ccc; }
+        .key.del { border-color: var(--danger); box-shadow: 0 5px 0 var(--danger); color: var(--danger); font-size: 20px;}
+        .key.ok { border-color: var(--success); box-shadow: 0 5px 0 var(--success); color: white; background-color: var(--success); font-size: 24px;}
+
+        .btn-next {
+            background-color: var(--primary); font-size: 20px; font-family: 'Fredoka One', cursive;
+            padding: 15px; border-radius: 15px; border: none; cursor: pointer; color: white;
+            box-shadow: 0 5px 0 #E65100; width: 100%; margin-top: 5px; transition: transform 0.1s;
+        }
+        .btn-next:active { transform: translateY(5px); box-shadow: 0 0 0 #E65100; }
+
+        /* PANTALLA DE PREMIO (MODAL ARCADE) */
+        #reward-screen {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: radial-gradient(circle, #FFFDE7 30%, #FFF59D 100%);
+            z-index: 100; display: none; flex-direction: column;
+            align-items: center; justify-content: center; overflow: hidden;
+        }
+        .reward-title { 
+            font-family: 'Fredoka One', cursive; font-size: 32px; color: #E65100; 
+            text-align: center; margin: 10px; text-shadow: 2px 2px white; z-index: 10;
+        }
+        
+        .piggy-container { 
+            font-size: 130px; margin-top: 20px; transition: transform 0.2s; 
+            position: relative; z-index: 5;
+            /* FIX: Esto evita que el cerdito "bloquee" los toques en las monedas */
+            pointer-events: none; 
+        }
+        
+        #bonus-coins-area {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            /* Solo las monedas serán clicables dentro de esta área */
+            pointer-events: none; 
+            overflow: hidden;
+            /* FIX: Asegura que el área de monedas esté por encima del cerdito */
+            z-index: 15; 
+        }
+
+        .falling-coin {
+            position: absolute; width: 65px; height: 65px; 
+            background: radial-gradient(circle, #FFEB3B, #F57F17);
+            border-radius: 50%; border: 3px solid #FFF; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-family: 'Fredoka One', cursive; color: #E65100; font-size: 26px;
+            /* Hace que se puedan tocar y estén por encima de todo */
+            pointer-events: auto; 
+            z-index: 20;
+            animation: fall linear forwards;
+        }
+
+        @keyframes fall {
+            0% { top: -10%; transform: rotate(0deg); }
+            100% { top: 110%; transform: rotate(360deg); }
+        }
+
+        #btn-claim-reward { display: none; z-index: 20; position: relative; margin-top: 20px;}
+
+        @keyframes pop { 0% { transform: scale(0.8); opacity: 0; } 50% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+
+        @media (min-width: 900px) {
+            .app-container { flex-direction: row; align-items: stretch; }
+            .control-section { width: 360px; flex-shrink: 0; }
+            .board-section { min-height: 480px; }
+            .reward-title { font-size: 46px; }
+            .piggy-container { font-size: 160px; }
+        }
+        @media (max-width: 600px) {
+            header { font-size: 16px; flex-direction: column; gap: 8px; }
+            .coin-s { width: 55px; height: 55px; font-size: 16px; }
+            .coin-m { width: 68px; height: 68px; font-size: 20px; }
+            .coin-l { width: 80px; height: 80px; font-size: 24px; }
+            .bill { width: 120px; height: 70px; font-size: 24px; }
+            .display-area { font-size: 28px; }
+            .key { padding: 8px 0; font-size: 22px; }
+            .reward-title { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <span>💰 ¡Aprende a Contar Dinero!</span>
+        <div class="streak-badge">⭐ Racha: <span id="streak-count">0</span>/10</div>
+        <button id="btn-fullscreen">Pantalla Completa</button>
+    </header>
+
+    <div class="app-container">
+        <div class="board-section" id="money-board"></div>
+
+        <div class="control-section">
+            <div id="message"></div>
+            <div class="display-area" id="user-input">0</div>
+
+            <div class="keyboard">
+                <button class="key" onclick="typeNumber(1)">1</button>
+                <button class="key" onclick="typeNumber(2)">2</button>
+                <button class="key" onclick="typeNumber(3)">3</button>
+                <button class="key" onclick="typeNumber(4)">4</button>
+                <button class="key" onclick="typeNumber(5)">5</button>
+                <button class="key" onclick="typeNumber(6)">6</button>
+                <button class="key" onclick="typeNumber(7)">7</button>
+                <button class="key" onclick="typeNumber(8)">8</button>
+                <button class="key" onclick="typeNumber(9)">9</button>
+                <button class="key del" onclick="deleteNumber()">Borrar</button>
+                <button class="key" onclick="typeNumber(0)">0</button>
+                <button class="key ok" onclick="checkAnswer()">OK ✔️</button>
+            </div>
+
+            <button class="btn-next" onclick="generateExercise()">🔄 Nuevo Ejercicio</button>
+        </div>
+    </div>
+
+    <div id="reward-screen">
+        <div class="reward-title" id="reward-text">¡MÁXIMA RACHA! ⭐<br>¡Toca las monedas que caen para llenar la hucha!</div>
+        <div class="piggy-container" id="piggy">🐷</div>
+        <div id="bonus-coins-area"></div>
+        <button class="btn-next" id="btn-claim-reward" onclick="closeRewardScreen()" style="max-width: 300px;">¡Seguir Jugando! 🚀</button>
+    </div>
+
+    <script>
+        const centsData = [
+            { v: 1, class: "coin coin-copper coin-s", text: "1c" },
+            { v: 2, class: "coin coin-copper coin-m", text: "2c" },
+            { v: 5, class: "coin coin-copper coin-l", text: "5c" },
+            { v: 10, class: "coin coin-gold coin-s", text: "10c" },
+            { v: 20, class: "coin coin-gold coin-m", text: "20c" },
+            { v: 50, class: "coin coin-gold coin-l", text: "50c" }
+        ];
+
+        const eurosData = [
+            { v: 1, class: "coin coin-1eu coin-m", text: "1€" },
+            { v: 2, class: "coin coin-2eu coin-l", text: "2€" },
+            { v: 5, class: "money-item bill bill-5", text: "5" },
+            { v: 10, class: "money-item bill bill-10", text: "10" },
+            { v: 20, class: "money-item bill bill-20", text: "20" },
+            { v: 50, class: "money-item bill bill-50", text: "50" }
+        ];
+
+        let currentTotal = 0;
+        let currentMode = ""; 
+        let currentInput = "";
+        let streak = 0;
+        
+        let bonusCoinsCollected = 0;
+        let isBonusActive = false;
+        let bonusInterval;
+        
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioContext();
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain); gain.connect(audioCtx.destination);
+
+            let now = audioCtx.currentTime;
+            if (type === 'win') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now); 
+                osc.frequency.setValueAtTime(659.25, now + 0.08); 
+                osc.frequency.setValueAtTime(783.99, now + 0.16);
+                osc.frequency.setValueAtTime(1046.50, now + 0.24); 
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                osc.start(); osc.stop(now + 0.5);
+            } else if (type === 'lose') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(250, now);
+                osc.frequency.exponentialRampToValueAtTime(80, now + 0.3);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(); osc.stop(now + 0.3);
+            } else if (type === 'clink') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1500, now);
+                osc.frequency.setValueAtTime(2200, now + 0.05);
+                gain.gain.setValueAtTime(0.4, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                osc.start(); osc.stop(now + 0.15);
+            } else if (type === 'fanfare') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.setValueAtTime(783.99, now + 0.1);
+                osc.frequency.setValueAtTime(1046.50, now + 0.2);
+                osc.frequency.setValueAtTime(1318.51, now + 0.3);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
+                osc.start(); osc.stop(now + 0.8);
+            }
+        }
+
+        const messagesWin = ["¡Excelente! 🌟", "¡Súper bien! 🎉", "¡Eres genial! 🏆", "¡Perfecto! 🚀"];
+        const messagesLose = ["¡Casi! Inténtalo de nuevo 🤔", "Fíjate bien y vuelve a sumar 🧐", "¡Tú puedes! Corrige 💪"];
+
+        function generateExercise() {
+            currentInput = "";
+            document.getElementById("message").className = "";
+            document.getElementById("message").innerText = "";
+            
+            currentMode = Math.random() > 0.5 ? "euros" : "cents";
+            let pool = currentMode === "euros" ? eurosData : centsData;
+            
+            let itemsToRender = [];
+            let sum = 0;
+            
+            while (itemsToRender.length < 2) {
+                itemsToRender = [];
+                sum = 0;
+                while (true) {
+                    let randomItem = pool[Math.floor(Math.random() * pool.length)];
+                    if (sum + randomItem.v <= 100) {
+                        itemsToRender.push(randomItem);
+                        sum += randomItem.v;
+                    } else {
+                        break; 
+                    }
+                    if (sum > 0 && Math.random() > 0.5 && itemsToRender.length >= 2) break;
+                }
+            }
+
+            currentTotal = sum;
+            updateDisplay();
+
+            const board = document.getElementById("money-board");
+            board.innerHTML = "";
+            itemsToRender.sort(() => Math.random() - 0.5);
+
+            itemsToRender.forEach(item => {
+                let div = document.createElement("div");
+                div.className = `money-item ${item.class}`;
+                div.innerText = item.text;
+                board.appendChild(div);
+            });
+        }
+
+        function typeNumber(num) {
+            if (currentInput.length < 3) { 
+                currentInput += num;
+                updateDisplay();
+            }
+        }
+
+        function deleteNumber() {
+            currentInput = currentInput.slice(0, -1);
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            const display = document.getElementById("user-input");
+            let text = currentInput === "" ? "0" : currentInput;
+            let suffix = currentMode === "euros" ? " €" : " cénts";
+            display.innerText = text + suffix;
+        }
+
+        function checkAnswer() {
+            if (currentInput === "") return;
+            
+            const msgEl = document.getElementById("message");
+            if (parseInt(currentInput) === currentTotal) {
+                playSound('win');
+                msgEl.innerText = messagesWin[Math.floor(Math.random() * messagesWin.length)];
+                msgEl.className = "win";
+                
+                streak++;
+                document.getElementById("streak-count").innerText = streak;
+                
+                if (streak === 10) {
+                    setTimeout(startRewardGame, 1000); 
+                }
+            } else {
+                playSound('lose');
+                msgEl.innerText = messagesLose[Math.floor(Math.random() * messagesLose.length)];
+                msgEl.className = "lose";
+                
+                streak = 0; 
+                document.getElementById("streak-count").innerText = streak;
+                
+                currentInput = "";
+                updateDisplay();
+            }
+        }
+
+        /* LÓGICA DEL JUEGO DE PREMIO */
+        function startRewardGame() {
+            bonusCoinsCollected = 0;
+            isBonusActive = true;
+            document.getElementById("reward-text").innerHTML = "¡MÁXIMA RACHA! ⭐<br>¡Toca las monedas que caen para llenar la hucha!";
+            document.getElementById("piggy").style.transform = "scale(1)";
+            document.getElementById("piggy").innerText = "🐷";
+            document.getElementById("btn-claim-reward").style.display = "none";
+            document.getElementById("bonus-coins-area").innerHTML = "";
+            
+            document.getElementById("reward-screen").style.display = "flex";
+            playSound('fanfare');
+
+            bonusInterval = setInterval(spawnFallingCoin, 700);
+        }
+
+        function spawnFallingCoin() {
+            if (!isBonusActive) return;
+            
+            let coin = document.createElement("div");
+            coin.className = "falling-coin";
+            coin.innerText = "🪙";
+            
+            let leftPos = Math.random() * 80 + 10; 
+            coin.style.left = `${leftPos}%`;
+            
+            let duration = Math.random() * 1.5 + 3;
+            coin.style.animationDuration = `${duration}s`;
+            
+            // Importante: ¡Tocar la moneda!
+            coin.addEventListener("mousedown", function(e) {
+                e.stopPropagation();
+                collectBonusCoin(this);
+            });
+            // Soporte táctil en pizarras/tablets
+            coin.addEventListener("touchstart", function(e) {
+                e.preventDefault(); // Evita doble toque en móviles
+                e.stopPropagation();
+                collectBonusCoin(this);
+            });
+
+            coin.addEventListener("animationend", function() {
+                if (coin.parentNode) {
+                    coin.parentNode.removeChild(coin);
+                }
+            });
+            
+            document.getElementById("bonus-coins-area").appendChild(coin);
+        }
+
+        function collectBonusCoin(coinElement) {
+            playSound('clink');
+            coinElement.remove(); 
+            bonusCoinsCollected++;
+            
+            let newScale = 1 + (bonusCoinsCollected * 0.1);
+            const piggy = document.getElementById("piggy");
+            piggy.style.transform = `scale(${newScale})`;
+            
+            if (bonusCoinsCollected >= 10) {
+                isBonusActive = false;
+                clearInterval(bonusInterval);
+                playSound('fanfare');
+                piggy.innerText = "👑🐷🏆";
+                document.getElementById("reward-text").innerHTML = "¡HUCHA LLENA! 🎉<br>🏆 Eres un Súper Experto/a del Dinero 🏆";
+                
+                document.getElementById("bonus-coins-area").innerHTML = "";
+                document.getElementById("btn-claim-reward").style.display = "block";
+            }
+        }
+
+        function closeRewardScreen() {
+            isBonusActive = false;
+            clearInterval(bonusInterval);
+            document.getElementById("bonus-coins-area").innerHTML = "";
+            
+            streak = 0; 
+            document.getElementById("streak-count").innerText = streak;
+            document.getElementById("reward-screen").style.display = "none";
+            
+            currentInput = ""; 
+            generateExercise();
+        }
+
+        const fullscreenBtn = document.getElementById('btn-fullscreen');
+        fullscreenBtn.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => console.log(err));
+                fullscreenBtn.innerText = "Salir Pantalla Completa";
+            } else {
+                document.exitFullscreen();
+                fullscreenBtn.innerText = "Pantalla Completa";
+            }
+        });
+
+        window.onload = generateExercise;
+    </script>
+</body>
+</html>
